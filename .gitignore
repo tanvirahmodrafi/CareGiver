@@ -1,0 +1,11 @@
+.env
+**/.venv/
+**/__pycache__/
+backend/storage/
+backend/tests/.storage/
+frontend/node_modules/
+frontend/.next/
+eval/dataset/
+eval/results/*.json
+*.pyc
+.DS_Store

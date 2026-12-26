@@ -1,0 +1,83 @@
+# pytest run 2026-12-26T07:59Z — Python 3.12.14, Tesseract 5.5.3, PostgreSQL 17 + pgvector
+============================= test session starts ==============================
+platform darwin -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- .venv/bin/python
+rootdir: /Users/tanvir/Downloads/CareGiver/docintel/backend
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0, huggingface_hub-2.8.0
+collecting ... collected 67 items / 1 deselected / 66 selected
+
+tests/test_api.py::test_health_and_auth PASSED                           [  1%]
+tests/test_api.py::test_upload_mixed_batch_end_to_end PASSED             [  3%]
+tests/test_api.py::test_rejects_unsupported_files PASSED                 [  4%]
+tests/test_api.py::test_filename_is_sanitised PASSED                     [  6%]
+tests/test_api.py::test_validation_flags_and_manual_correction PASSED    [  7%]
+tests/test_api.py::test_duplicate_detection PASSED                       [  9%]
+tests/test_api.py::test_reprocess_failed PASSED                          [ 10%]
+tests/test_api.py::test_search_keyword_semantic_hybrid_and_filters PASSED [ 12%]
+tests/test_api.py::test_crossverify_pdf_vs_excel PASSED                  [ 13%]
+tests/test_api.py::test_not_found_and_stats PASSED                       [ 15%]
+tests/test_api.py::test_file_download_headers PASSED                     [ 16%]
+tests/test_extract.py::test_claude_extraction_returns_structured_json PASSED [ 18%]
+tests/test_extract.py::test_missing_fields_stay_null_not_invented PASSED [ 19%]
+tests/test_extract.py::test_grounding_check_flags_hallucinated_values PASSED [ 21%]
+tests/test_extract.py::test_grounding_accepts_reformatted_numbers PASSED [ 22%]
+tests/test_extract.py::test_refusal_or_truncation_raises PASSED          [ 24%]
+tests/test_extract.py::test_rules_extractor_on_text PASSED               [ 25%]
+tests/test_extract.py::test_rules_extractor_no_invoice_returns_empty PASSED [ 27%]
+tests/test_extract.py::test_segmentation_splits_multi_invoice_pdf PASSED [ 28%]
+tests/test_extract.py::test_spreadsheet_header_level_mapping PASSED      [ 30%]
+tests/test_extract.py::test_csv_line_level_grouping PASSED               [ 31%]
+tests/test_extract.py::test_parse_amount[1,234.56-1234.56] PASSED        [ 33%]
+tests/test_extract.py::test_parse_amount[1.234,56-1234.56] PASSED        [ 34%]
+tests/test_extract.py::test_parse_amount[(50.00)--50.00] PASSED          [ 36%]
+tests/test_extract.py::test_parse_amount[\u20ac 99-99] PASSED            [ 37%]
+tests/test_extract.py::test_parse_amount[abc-None] PASSED                [ 39%]
+tests/test_extract.py::test_parse_date_ambiguity PASSED                  [ 40%]
+tests/test_ingest.py::test_sniff_by_magic_bytes[%PDF-1.7\n-a.pdf-pdf] PASSED [ 42%]
+tests/test_ingest.py::test_sniff_by_magic_bytes[\x89PNG\r\n\x1a\n....-a.png-image] PASSED [ 43%]
+tests/test_ingest.py::test_sniff_by_magic_bytes[\xff\xd8\xff\xe0-a.jpg-image] PASSED [ 45%]
+tests/test_ingest.py::test_sniff_by_magic_bytes[II*\x00-a.tif-image] PASSED [ 46%]
+tests/test_ingest.py::test_sniff_by_magic_bytes[PK\x03\x04-a.xlsx-xlsx] PASSED [ 48%]
+tests/test_ingest.py::test_sniff_by_magic_bytes[\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1-a.xls-xls] PASSED [ 50%]
+tests/test_ingest.py::test_sniff_by_magic_bytes[a,b\n1,2-a.csv-csv] PASSED [ 51%]
+tests/test_ingest.py::test_sniff_ignores_misleading_extension PASSED     [ 53%]
+tests/test_ingest.py::test_sniff_rejects_bad_files[-a.pdf-CorruptFileError] PASSED [ 54%]
+tests/test_ingest.py::test_sniff_rejects_bad_files[garbage bytes-a.pdf-CorruptFileError] PASSED [ 56%]
+tests/test_ingest.py::test_sniff_rejects_bad_files[MZ\x90\x00-evil.exe-UnsupportedFileError] PASSED [ 57%]
+tests/test_ingest.py::test_sniff_rejects_bad_files[PK\x03\x04-a.zip-UnsupportedFileError] PASSED [ 59%]
+tests/test_ingest.py::test_sniff_rejects_bad_files[a,b\x00\x00-a.csv-CorruptFileError] PASSED [ 60%]
+tests/test_ingest.py::test_digital_pdf_uses_text_layer PASSED            [ 62%]
+tests/test_ingest.py::test_scanned_pdf_falls_back_to_ocr PASSED          [ 63%]
+tests/test_ingest.py::test_multipage_pdf_page_ranges PASSED              [ 65%]
+tests/test_ingest.py::test_truncated_pdf_is_corrupt PASSED               [ 66%]
+tests/test_ingest.py::test_ocr_reads_noisy_rotated_image PASSED          [ 68%]
+tests/test_ingest.py::test_ocr_low_resolution_image_is_upscaled PASSED   [ 69%]
+tests/test_ingest.py::test_multiframe_tiff PASSED                        [ 71%]
+tests/test_ingest.py::test_corrupt_image PASSED                          [ 72%]
+tests/test_ingest.py::test_xlsx_multiple_sheets_and_header_detection PASSED [ 74%]
+tests/test_ingest.py::test_legacy_xls PASSED                             [ 75%]
+tests/test_ingest.py::test_csv_delimiter_and_encoding PASSED             [ 77%]
+tests/test_ingest.py::test_empty_csv_is_corrupt PASSED                   [ 78%]
+tests/test_ingest.py::test_fake_xlsx_is_corrupt PASSED                   [ 80%]
+tests/test_ingest.py::test_read_all_dispatch PASSED                      [ 81%]
+tests/test_validate.py::test_clean_invoice_passes PASSED                 [ 83%]
+tests/test_validate.py::test_missing_required_fields PASSED              [ 84%]
+tests/test_validate.py::test_total_mismatch PASSED                       [ 86%]
+tests/test_validate.py::test_tolerance_allows_rounding PASSED            [ 87%]
+tests/test_validate.py::test_line_item_arithmetic PASSED                 [ 89%]
+tests/test_validate.py::test_invalid_numbers_and_currency PASSED         [ 90%]
+tests/test_validate.py::test_future_date PASSED                          [ 92%]
+tests/test_validate.py::test_low_confidence_flags_review PASSED          [ 93%]
+tests/test_validate.py::test_dedup_key_normalises PASSED                 [ 95%]
+tests/test_validate.py::test_crossverify_match_and_mismatch PASSED       [ 96%]
+tests/test_validate.py::test_crossverify_missing_counterpart PASSED      [ 98%]
+tests/test_validate.py::test_field_equal_types PASSED                    [100%]
+
+============================= slowest 5 durations ==============================
+3.84s call     tests/test_api.py::test_upload_mixed_batch_end_to_end
+2.13s setup    tests/test_api.py::test_upload_mixed_batch_end_to_end
+1.69s call     tests/test_api.py::test_validation_flags_and_manual_correction
+1.44s call     tests/test_ingest.py::test_scanned_pdf_falls_back_to_ocr
+0.82s setup    tests/test_api.py::test_health_and_auth
+====================== 66 passed, 1 deselected in 15.02s =======================

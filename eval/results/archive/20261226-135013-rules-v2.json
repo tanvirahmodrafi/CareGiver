@@ -1,0 +1,150 @@
+{
+  "run_at": "2026-12-26T07:49:31+00:00",
+  "label": "rules-v2",
+  "extractors": [
+    "columns",
+    "columns+rules",
+    "rules"
+  ],
+  "dataset": {
+    "files": 54,
+    "labelled_invoices": 80
+  },
+  "field_accuracy_overall": 0.9890625,
+  "field_accuracy": {
+    "invoice_number": 0.975,
+    "invoice_date": 1.0,
+    "supplier_name": 1.0,
+    "customer_name": 0.9875,
+    "subtotal": 0.9875,
+    "tax": 1.0,
+    "total": 0.9875,
+    "currency": 0.975
+  },
+  "field_accuracy_by_variant": {
+    "csv": 1.0,
+    "digital_pdf": 1.0,
+    "image_jpg_photo": 0.90625,
+    "image_png": 0.984375,
+    "image_tiff": 1.0,
+    "multi_invoice_pdf": 1.0,
+    "scanned_pdf": 1.0,
+    "xls": 1.0,
+    "xlsx": 1.0
+  },
+  "invoice_detection": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 80,
+    "fp": 0,
+    "fn": 0
+  },
+  "line_items": {
+    "count_exact_rate": 0.7258064516129032,
+    "amount_precision": 1.0,
+    "amount_recall": 0.8282828282828283,
+    "amount_f1": 0.9060773480662984
+  },
+  "validation": {
+    "total_mismatch_detected": "3/4",
+    "line_sum_mismatch_detected": "2/4",
+    "duplicates_detected": "4/4",
+    "false_arithmetic_alarm_rate_on_clean": 0.15384615384615385,
+    "clean_invoices": 65
+  },
+  "documents": {
+    "valid": 49,
+    "valid_processed_ok": 49,
+    "success_rate": 1.0,
+    "corrupt_or_blank": 5,
+    "corrupt_correctly_failed": 5,
+    "unexpected_failures": []
+  },
+  "misses": [
+    {
+      "file": "inv_012_png.png",
+      "invoice": "SI-2023-00013",
+      "field": "invoice_number",
+      "got": null,
+      "want": "SI-2023-00013"
+    },
+    {
+      "file": "inv_018_jpg.jpg",
+      "invoice": "SI-2023-00019",
+      "field": "invoice_number",
+      "got": null,
+      "want": "SI-2023-00019"
+    },
+    {
+      "file": "inv_018_jpg.jpg",
+      "invoice": "SI-2023-00019",
+      "field": "currency",
+      "got": "USD",
+      "want": "BDT"
+    },
+    {
+      "file": "inv_023_jpg.jpg",
+      "invoice": "BILL-2025-00024",
+      "field": "total",
+      "got": null,
+      "want": "4279.94"
+    },
+    {
+      "file": "inv_038_jpg.jpg",
+      "invoice": "BILL-2025-00039",
+      "field": "customer_name",
+      "got": "Maple Retait Group",
+      "want": "Maple Retail Group"
+    },
+    {
+      "file": "inv_038_jpg.jpg",
+      "invoice": "BILL-2025-00039",
+      "field": "subtotal",
+      "got": null,
+      "want": "1808.84"
+    },
+    {
+      "file": "inv_038_jpg.jpg",
+      "invoice": "BILL-2025-00039",
+      "field": "currency",
+      "got": null,
+      "want": "BDT"
+    }
+  ],
+  "timing": {
+    "batch_wall_clock_s": 74.5,
+    "docs_per_minute": 43.5,
+    "avg_ms": 5265,
+    "p50_ms": 6078,
+    "p95_ms": 10786,
+    "avg_ms_per_page": 5195,
+    "avg_ms_by_variant": {
+      "csv": 620,
+      "digital_pdf": 493,
+      "image_jpg_photo": 7284,
+      "image_png": 5851,
+      "image_tiff": 7345,
+      "multi_invoice_pdf": 1935,
+      "scanned_pdf": 10299,
+      "xls": 530,
+      "xlsx": 1316
+    }
+  },
+  "status_counts": {
+    "extracted": 3,
+    "failed": 5,
+    "needs_review": 46
+  },
+  "failure_rate_all_docs": 0.09259259259259259,
+  "stress": {
+    "pages": 1000,
+    "status": "needs_review",
+    "wall_clock_s": 41.5,
+    "processing_ms": 41334,
+    "pages_per_second": 24.1,
+    "invoices_extracted": 773,
+    "invoices_expected": 773,
+    "fanout_batches": 20
+  }
+}
