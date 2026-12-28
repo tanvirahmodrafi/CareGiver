@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     llm_max_tokens: int = 16000
     llm_timeout_s: float = 180.0
     llm_max_concurrency: int = 4
+    # Not sent unless set: newer models (e.g. Claude Sonnet 5.6) reject sampling parameters, and with
+    # require_parameters OpenRouter would then find no endpoint at all ("404 No endpoints found").
+    llm_temperature: float | None = None
     extractor: str = "auto"  # auto (LLM if a key is set, else rules) | llm | rules
 
     # Processing

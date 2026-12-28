@@ -52,7 +52,7 @@ def test_llm_extraction_returns_structured_json(monkeypatch):
     assert body["response_format"]["type"] == "json_schema"              # schema-constrained output
     assert body["response_format"]["json_schema"]["strict"] is True
     assert body["provider"] == {"require_parameters": True}              # only providers that enforce the schema
-    assert body["temperature"] == 0
+    assert "temperature" not in body          # Sonnet 5.6 endpoints reject it; with require_parameters it would 404
     assert "=== PAGE 1 ===" in body["messages"][1]["content"]            # page markers for page ranges
     assert usage[0]["input_tokens"] == 100 and usage[0]["provider"] == "TestProvider"
     ExtractionResult.model_validate(res.model_dump())                    # round-trips as JSON
@@ -174,3 +174,13 @@ def test_live_openrouter_extraction(monkeypatch):
     assert (inv.subtotal, inv.tax, inv.total, inv.currency) == (100.0, 10.0, 110.0, "USD")
     assert inv.customer_name == "Riverside Clinic"
     print("live usage:", usage)
+
+
+def test_temperature_is_sent_only_when_configured(monkeypatch):
+    """Regression: sending temperature to a model whose endpoints don't support it, together with
+    provider.require_parameters, makes OpenRouter answer 404 'No endpoints found'."""
+    from app.core.config import get_settings
+    from app.infrastructure.llm.openrouter import _request_body
+    assert "temperature" not in _request_body("x")
+    monkeypatch.setattr(get_settings(), "llm_temperature", 0.0)
+    assert _request_body("x")["temperature"] == 0.0

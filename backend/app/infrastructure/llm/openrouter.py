@@ -119,18 +119,20 @@ RESPONSE_FORMAT = {"type": "json_schema",
 
 def _request_body(text: str) -> dict:
     s = get_settings()
-    return {
+    body = {
         "model": s.openrouter_model,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"<document>\n{text}\n</document>\n\nExtract every invoice in the document."},
         ],
         "response_format": RESPONSE_FORMAT,
-        "temperature": 0,
         "max_tokens": s.llm_max_tokens,
-        # only route to providers that honour response_format, so the JSON shape is enforced upstream too
+        # only route to providers that honour every parameter sent, so the JSON shape is enforced upstream too
         "provider": {"require_parameters": True},
     }
+    if s.llm_temperature is not None:   # only for models that accept it; see Settings.llm_temperature
+        body["temperature"] = s.llm_temperature
+    return body
 
 
 def _headers() -> dict:

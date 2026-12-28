@@ -220,6 +220,7 @@ See [.env.example](.env.example). Main settings:
 | `OPENROUTER_APP_NAME` / `OPENROUTER_SITE_URL` | `DocIntel` / – | optional attribution headers (`X-Title`, `HTTP-Referer`) |
 | `EXTRACTOR` | `auto` | `auto` (LLM if a key is set), `llm`, `rules` |
 | `LLM_MAX_TOKENS` / `LLM_TIMEOUT_S` | `16000` / `180` | output budget and per-request timeout |
+| `LLM_TEMPERATURE` | unset | sent only if set; leave unset for Claude Sonnet 5.6, whose OpenRouter endpoints reject it (`404 No endpoints found`) |
 | `API_KEY` | `dev-api-key-change-me` | API key for the REST API (held server-side by the UI proxy) |
 | `PAGE_BATCH_SIZE` | `50` | pages per parallel OCR task |
 | `OCR_DPI` | `300` | render resolution for OCR (200 is about 2× faster) |

@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-28T07:33:17+00:00",
+  "run_at": "2026-12-28T09:54:41+00:00",
   "label": "pytest-golden-rules",
   "extractors": [
     "columns",
@@ -134,22 +134,22 @@
     }
   ],
   "timing": {
-    "batch_wall_clock_s": 40.4,
-    "docs_per_minute": 80.3,
-    "avg_ms": 808,
-    "p50_ms": 1013,
-    "p95_ms": 1622,
-    "avg_ms_per_page": 805,
+    "batch_wall_clock_s": 44.3,
+    "docs_per_minute": 73.1,
+    "avg_ms": 886,
+    "p50_ms": 1081,
+    "p95_ms": 1797,
+    "avg_ms_per_page": 877,
     "avg_ms_by_variant": {
-      "csv": 36,
-      "digital_pdf": 35,
-      "image_jpg_photo": 1263,
-      "image_png": 988,
-      "image_tiff": 1045,
-      "multi_invoice_pdf": 132,
-      "scanned_pdf": 1568,
-      "xls": 28,
-      "xlsx": 37
+      "csv": 80,
+      "digital_pdf": 54,
+      "image_jpg_photo": 1397,
+      "image_png": 1070,
+      "image_tiff": 1068,
+      "multi_invoice_pdf": 311,
+      "scanned_pdf": 1723,
+      "xls": 61,
+      "xlsx": 114
     }
   },
   "status_counts": {
