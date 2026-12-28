@@ -20,11 +20,25 @@ searchable by keyword and by meaning, through a REST API and a web UI.
 12 / 13 injected arithmetic errors routed to review · 4 / 4 duplicates caught ·
 **1000-page PDF in 61 s (16 pages/s, 773 / 773 invoices)**.
 
+## Where to find each deliverable
+
+| Deliverable | Location |
+|---|---|
+| Setup instructions | [Quick start](#quick-start-docker) and [Local development](#local-development-without-docker) |
+| Architecture diagram | [docs/architecture.md](docs/architecture.md) |
+| Database schema | [docs/schema.md](docs/schema.md) |
+| Backend API / frontend | `backend/app/` / `frontend/` |
+| PDF, image, Excel and CSV pipelines | `backend/app/infrastructure/ingest/`: `pdf.py`, `image.py`, `spreadsheet.py` |
+| Automated tests / test results | `backend/tests/` / [docs/test_results_2026-12-28.txt](docs/test_results_2026-12-28.txt) |
+| Evaluation report and raw metrics | [docs/evaluation_report.md](docs/evaluation_report.md), `eval/results/` |
+| AI prompts and AI-assistance disclosure | [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md) |
+
 ---
 
 ## Quick start (Docker)
 
 ```bash
+git clone https://github.com/tanvirahmodrafi/CareGiver.git && cd CareGiver
 cp .env.example .env          # put your OpenRouter key in OPENROUTER_API_KEY; change API_KEY
 docker compose up -d --build  # postgres, redis, api, worker, ocr-worker, web
 open http://localhost:3000    # UI
@@ -136,7 +150,8 @@ GOLDEN_EXTRACTOR=llm LIVE_OPENROUTER_API_KEY=sk-or-... .venv/bin/python -m pytes
 backend/.venv/bin/python eval/run_eval.py --api http://localhost:8000 --key "$API_KEY" --label openrouter
 ```
 
-The latest test output is in [docs/test_results.txt](docs/test_results.txt).
+The latest test output is in [docs/test_results_2026-12-28.txt](docs/test_results_2026-12-28.txt)
+(117 passed); [docs/test_results.txt](docs/test_results.txt) is the previous run, before the code was split into layers.
 
 ## API
 

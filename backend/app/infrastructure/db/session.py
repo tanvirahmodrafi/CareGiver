@@ -52,15 +52,20 @@ def get_db() -> Iterator[Session]:
         s.close()
 
 
+INIT_LOCK_KEY = 7_203_115  # any constant: identifies "schema setup" among PostgreSQL advisory locks
+
+
 def init_db() -> None:
-    """Create extension + tables + search indexes (idempotent)."""
+    """Create extension + tables + search indexes (idempotent).
+
+    Every API process runs this at startup. `IF NOT EXISTS` is not safe when two sessions run it at once on an empty
+    database, so one transaction-level advisory lock makes the others wait until the first has committed."""
     from app.infrastructure.db import models  # noqa: F401
 
-    eng = get_engine()
-    with eng.begin() as conn:
+    with get_engine().begin() as conn:
+        conn.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": INIT_LOCK_KEY})
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
-    models.Base.metadata.create_all(eng)
-    with eng.begin() as conn:
+        models.Base.metadata.create_all(conn)
         for stmt in models.EXTRA_DDL:
             conn.execute(text(stmt))

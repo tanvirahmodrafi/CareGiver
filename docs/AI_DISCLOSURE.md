@@ -42,20 +42,26 @@ Safety nets around the model: grounding check (values must appear in source), va
 
 ## 2. AI-assisted development
 
-This repository was built with **Claude Code** (Anthropic's coding agent, model Claude Opus 5.5) acting as a pair-programmer
-under the candidate's direction. The candidate set the requirements (the task PDF), chose the stack and architecture in a
-planning step (FastAPI + Celery, an LLM for extraction (first the Claude API, later switched to OpenRouter), Postgres + pgvector, full scope), reviewed the plan, and reviewed the
-resulting code, tests and measurements.
+**Claude Code** (Anthropic's coding agent) wrote the code, tests, dataset generator, evaluation harness and documentation in this
+repository. The candidate directed the work: set the requirements, chose the stack, approved the plan, checked each part in
+turn, and decided what to change. There was no single master prompt; the work was a series of short, plain requests.
 
-What the assistant did:
-* Drafted the implementation plan from the assignment PDF.
-* Wrote the backend, frontend, tests, synthetic dataset generator, evaluation harness and documentation.
-* Ran the test suite and the evaluation, and iterated on failures that the runs exposed. Examples:
-  the rule extractor taking an address number as the invoice number, Tesseract reading tables column by column
-  (fixed with the layout-aware line rebuild), the "Continued on next page" footer breaking invoice segmentation,
-  and cross-verification penalizing header-only spreadsheets.
+| Date | Request (shortened) | Result |
+|---|---|---|
+| 26 Dec | Plan mode: *"look at this file"* (the assignment). Choices: FastAPI, Claude API, Postgres + pgvector, full scope | Plan, then the first full version |
+| 28 Dec | *"Does it actually able to extract the PDF, JPG, PNG, TIFF, XLSX, XLS, and CSV file? … Test this"* | OCR and file reading checked on every type |
+| 28 Dec | *"What happens when some missing and uncertain information comes?"* | JSON extraction and null handling checked |
+| 28 Dec | *"when it does not matches, just flag that we need a human"* | Validation and review flags checked |
+| 28 Dec | *"processes that takes much longer times, run them in the background"* | API and background jobs checked on a live stack |
+| 28 Dec | *"use PG vector for the semantic search as well"* | Database, keyword and semantic search checked |
+| 28 Dec | *"make it simple yet elegant … give it a SaaS look. And test it in the Google Chrome"* | Frontend redesigned with Claude's frontend-design skill |
+| 28 Dec | *"change it to Open Router and create two types of env files … write a automated test"* | OpenRouter client, `.env.example`, more tests, golden evaluation |
+| 28 Dec | *"structure the project files into professional layered architecture"* | Layered backend and a test that enforces it |
+| 28 Dec | *"check if the readme file is okay with the setup instruction"* | Fresh-clone check; found and fixed a first-start crash |
 
-Prompts given to the assistant (summarized): *"look at this file"* (the assignment), then the planning
-choices above, then approval to implement the plan.
+Examples of problems found by running the code and then fixed: the rule extractor taking an address number as the invoice
+number; Tesseract reading tables column by column; the "Continued on next page" footer breaking invoice segmentation;
+cross-verification penalising header-only spreadsheets; two API processes racing to create the database schema on first start.
 
-All metrics in `docs/evaluation_report.md` were **measured by running the code**, not estimated.
+All metrics in `docs/evaluation_report.md` were **measured by running the code**, not estimated. They are for the rule-based
+extractor; the live LLM path has been tested only against a fake OpenRouter server.

@@ -55,6 +55,10 @@ spread across every input variant. Currencies: USD, EUR, GBP, BDT (`Tk`). Dates 
 | Batch throughput (54 files, 2 vCPU) | 78.9 s wall clock ≈ 41 docs/min |
 | **1000-page PDF** (773 invoices) | **61.3 s** wall clock = **16.3 pages/s**, 773 / 773 invoices extracted, 20 parallel page batches |
 
+A second run on 28 Dec 2026 (`test_golden_eval.py`, same dataset, run directly on the laptop instead of the 2-vCPU Docker VM)
+gave 97.3 % field accuracy, 100 % document success and an average of 0.8 s per document. Raw output:
+`eval/results/golden_pytest_rules.json`. The speed difference comes from the hardware available to OCR.
+
 ### Accuracy per field
 
 | invoice_number | invoice_date | supplier_name | customer_name | subtotal | tax | total | currency |
