@@ -5,12 +5,12 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from app.ingest import read_all
-from app.ingest.detect import detect_file, sniff
-from app.ingest.image import ocr_array, read_image
-from app.ingest.pdf import page_count, read_pages
-from app.ingest.spreadsheet import read_csv, read_excel
-from app.ingest.types import CorruptFileError, UnsupportedFileError
+from app.domain.pages import CorruptFileError, UnsupportedFileError
+from app.infrastructure.ingest import read_all
+from app.infrastructure.ingest.detect import detect_file, sniff
+from app.infrastructure.ingest.image import ocr_array, read_image
+from app.infrastructure.ingest.pdf import page_count, read_pages
+from app.infrastructure.ingest.spreadsheet import read_csv, read_excel
 
 
 @pytest.mark.parametrize("head,name,kind", [

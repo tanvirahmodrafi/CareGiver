@@ -1,9 +1,9 @@
 """Validation rules, duplicate keys and cross-verification."""
 from datetime import date, timedelta
 
-from app.validate.crossverify import compare, field_equal, match_invoices
-from app.validate.duplicates import dedup_key
-from app.validate.rules import needs_review, validate_invoice
+from app.domain.validation.crossverify import compare, field_equal, match_invoices
+from app.domain.validation.duplicates import dedup_key
+from app.domain.validation.rules import needs_review, validate_invoice
 
 GOOD = {"invoice_number": "INV-1", "invoice_date": "2024-03-15", "supplier_name": "Acme", "customer_name": "Bob",
         "subtotal": "100.00", "tax": "10.00", "total": "110.00", "currency": "USD"}

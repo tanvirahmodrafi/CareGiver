@@ -8,10 +8,10 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 
-from app.api import documents, search, stats
 from app.api.deps import require_api_key
-from app.config import get_settings
-from app.db.session import init_db
+from app.api.routes import crossverify, documents, invoices, review, search, stats
+from app.core.config import get_settings
+from app.infrastructure.db.session import init_db
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 settings = get_settings()
@@ -52,6 +52,5 @@ def health():
 
 
 secured = [Depends(require_api_key)]
-app.include_router(documents.router, prefix="/api", dependencies=secured)
-app.include_router(search.router, prefix="/api", dependencies=secured)
-app.include_router(stats.router, prefix="/api", dependencies=secured)
+for r in (documents, invoices, search, review, crossverify, stats):
+    app.include_router(r.router, prefix="/api", dependencies=secured)

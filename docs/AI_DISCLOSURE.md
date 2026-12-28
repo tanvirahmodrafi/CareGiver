@@ -4,9 +4,9 @@
 
 | Where | Model / tool | Purpose |
 |---|---|---|
-| `backend/app/extract/llm.py` | Claude (`claude-opus-5-5` by default, configurable via `CLAUDE_MODEL`) through the official `anthropic` Python SDK, structured outputs (`messages.parse` with a Pydantic schema) | Invoice field + line-item extraction from document text |
-| `backend/app/embed.py` | `BAAI/bge-small-en-v1.5` via `fastembed` (local ONNX) | Page embeddings for semantic search |
-| `backend/app/ingest/image.py` | Tesseract 5 (LSTM) | OCR |
+| `backend/app/infrastructure/llm/openrouter.py` | Any OpenRouter model (`anthropic/claude-sonnet-5.6` by default, configurable via `OPENROUTER_MODEL`) through OpenRouter's OpenAI-compatible chat completions API (`httpx`), strict JSON-schema output generated from a Pydantic schema | Invoice field + line-item extraction from document text |
+| `backend/app/infrastructure/embeddings.py` | `BAAI/bge-small-en-v1.5` via `fastembed` (local ONNX) | Page embeddings for semantic search |
+| `backend/app/infrastructure/ingest/image.py` | Tesseract 5 (LSTM) | OCR |
 
 ### Production extraction prompt (system prompt, cached)
 
@@ -37,14 +37,14 @@ Rules:
 
 User turn: `<document>\n{=== PAGE n === text …}\n</document>\n\nExtract every invoice in the document.`
 
-Output schema: `ExtractionResult` in `backend/app/extract/schema.py` (enforced by structured outputs).
+Output schema: `ExtractionResult` in `backend/app/domain/extraction/schema.py` (enforced by structured outputs).
 Safety nets around the model: grounding check (values must appear in source), validation rules, human review queue.
 
 ## 2. AI-assisted development
 
 This repository was built with **Claude Code** (Anthropic's coding agent, model Claude Opus 5.5) acting as a pair-programmer
 under the candidate's direction. The candidate set the requirements (the task PDF), chose the stack and architecture in a
-planning step (FastAPI + Celery, Claude for extraction, Postgres + pgvector, full scope), reviewed the plan, and reviewed the
+planning step (FastAPI + Celery, an LLM for extraction (first the Claude API, later switched to OpenRouter), Postgres + pgvector, full scope), reviewed the plan, and reviewed the
 resulting code, tests and measurements.
 
 What the assistant did:

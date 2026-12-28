@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  devIndicators: false,
   experimental: { proxyClientMaxBodySize: "200mb" },
   async headers() {
     return [{

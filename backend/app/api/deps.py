@@ -2,7 +2,7 @@ import hmac
 
 from fastapi import Header, HTTPException, Query, status
 
-from app.config import get_settings
+from app.core.config import get_settings
 
 
 def require_api_key(x_api_key: str | None = Header(None), api_key: str | None = Query(None, include_in_schema=False)):

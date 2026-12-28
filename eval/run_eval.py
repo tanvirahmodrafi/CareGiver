@@ -244,6 +244,36 @@ def score(items: list[dict], docs: dict[str, dict], results: dict[str, dict]) ->
     }
 
 
+def build_report(items: list[dict], docs: dict[str, dict], results: dict[str, dict], wall: float, label: str = "") -> dict:
+    """Score API results against the labels and add timing, success and failure rates.
+    Shared by the CLI (live stack) and tests/test_golden_eval.py (in-process stack)."""
+    sc = score(items, docs, results)
+    times = [d["processing_ms"] for d in docs.values() if d.get("processing_ms")]
+    per_page = [d["processing_ms"] / d["page_count"] for d in docs.values() if d.get("processing_ms") and d.get("page_count")]
+    by_type: dict[str, list[int]] = {}
+    for it in items:
+        d = docs.get(it["filename"])
+        if d and d.get("processing_ms") and not it["expect_failure"]:
+            by_type.setdefault(variant_of(it), []).append(d["processing_ms"])
+    statuses = [d["status"] for d in docs.values()]
+    extractors = sorted({d.get("extractor") for d in docs.values() if d.get("extractor")})
+    return {
+        "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "label": label,
+        "extractors": extractors,
+        "dataset": {"files": len(items), "labelled_invoices": sum(len(i["invoices"]) for i in items)},
+        **sc,
+        "timing": {"batch_wall_clock_s": round(wall, 1), "docs_per_minute": round(len(items) / wall * 60, 1) if wall else None,
+                   "avg_ms": round(statistics.mean(times)) if times else None,
+                   "p50_ms": round(percentile(times, 0.5)) if times else None,
+                   "p95_ms": round(percentile(times, 0.95)) if times else None,
+                   "avg_ms_per_page": round(statistics.mean(per_page)) if per_page else None,
+                   "avg_ms_by_variant": {k: round(statistics.mean(v)) for k, v in sorted(by_type.items())}},
+        "status_counts": {s: statuses.count(s) for s in sorted(set(statuses))},
+        "failure_rate_all_docs": statuses.count("failed") / len(statuses) if statuses else 0,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--api", default="http://localhost:8000")
@@ -284,31 +314,7 @@ def main():
     for r in rejected:
         docs[r["filename"]] = {"status": "failed", "error": r["reason"], "processing_ms": None, "page_count": None, "file_type": "?"}
 
-    sc = score(items, docs, results)
-    times = [d["processing_ms"] for d in docs.values() if d.get("processing_ms")]
-    per_page = [d["processing_ms"] / d["page_count"] for d in docs.values() if d.get("processing_ms") and d.get("page_count")]
-    by_type: dict[str, list[int]] = {}
-    for it in items:
-        d = docs.get(it["filename"])
-        if d and d.get("processing_ms") and not it["expect_failure"]:
-            by_type.setdefault(variant_of(it), []).append(d["processing_ms"])
-    statuses = [d["status"] for d in docs.values()]
-    extractors = sorted({d.get("extractor") for d in docs.values() if d.get("extractor")})
-    report = {
-        "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "label": a.label,
-        "extractors": extractors,
-        "dataset": {"files": len(items), "labelled_invoices": sum(len(i["invoices"]) for i in items)},
-        **sc,
-        "timing": {"batch_wall_clock_s": round(wall, 1), "docs_per_minute": round(len(items) / wall * 60, 1),
-                   "avg_ms": round(statistics.mean(times)) if times else None,
-                   "p50_ms": round(percentile(times, 0.5)) if times else None,
-                   "p95_ms": round(percentile(times, 0.95)) if times else None,
-                   "avg_ms_per_page": round(statistics.mean(per_page)) if per_page else None,
-                   "avg_ms_by_variant": {k: round(statistics.mean(v)) for k, v in sorted(by_type.items())}},
-        "status_counts": {s: statuses.count(s) for s in sorted(set(statuses))},
-        "failure_rate_all_docs": statuses.count("failed") / len(statuses) if statuses else 0,
-    }
+    report = build_report(items, docs, results, wall, a.label)
 
     if a.stress:
         sp = ds / f"stress_{a.stress_pages}_pages.pdf"
@@ -332,7 +338,7 @@ def main():
 
     out = HERE / "results"
     out.mkdir(exist_ok=True)
-    tag = (a.label or "+".join(extractors) or "run").replace("/", "_")
+    tag = (a.label or "+".join(report["extractors"]) or "run").replace("/", "_")
     path = out / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{tag}.json"
     path.write_text(json.dumps(report, indent=2, default=str))
     print(json.dumps({k: v for k, v in report.items() if k != "misses"}, indent=2, default=str))

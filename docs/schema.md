@@ -1,6 +1,6 @@
 # Database schema
 
-PostgreSQL 17 with `vector` (pgvector) and `pg_trgm`. Tables are created by `app.db.session.init_db()` (SQLAlchemy models in `backend/app/db/models.py`).
+PostgreSQL 17 with `vector` (pgvector) and `pg_trgm`. Tables are created by `app.infrastructure.db.session.init_db()` (SQLAlchemy models in `backend/app/infrastructure/db/models.py`).
 
 ```mermaid
 erDiagram
@@ -25,7 +25,7 @@ erDiagram
         text stage
         text error
         int attempts
-        text extractor "claude|rules|columns"
+        text extractor "llm|rules|columns"
         uuid duplicate_of
         int processing_ms
         jsonb meta

@@ -1,28 +1,23 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Public_Sans } from "next/font/google";
+import { Sidebar } from "@/components/sidebar";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "DocIntel", description: "AI document intelligence for invoices" };
+const sans = Public_Sans({ subsets: ["latin"], variable: "--font-public-sans", display: "swap" });
 
-const NAV = [["/", "Upload"], ["/documents", "Documents"], ["/review", "Review queue"], ["/search", "Search"], ["/crossverify", "Cross-verify"]];
+export const metadata: Metadata = { title: "DocIntel", description: "Read, check and file invoices, receipts and spreadsheets." };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>
-        <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl items-center gap-8 px-6 py-3">
-            <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-              <span className="grid h-7 w-7 place-items-center rounded-md bg-slate-900 text-xs text-white">DI</span>DocIntel
-            </Link>
-            <nav className="flex gap-1 text-sm">
-              {NAV.map(([href, label]) => (
-                <Link key={href} href={href} className="rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900">{label}</Link>
-              ))}
-            </nav>
-          </div>
-        </header>
-        <main className="mx-auto max-w-7xl px-6 py-8">{children}</main>
+    <html lang="en" className={sans.variable}>
+      <body className="font-sans">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
+        <div className="md:flex">
+          <Sidebar />
+          <main id="main" className="min-w-0 flex-1 px-5 pb-16 pt-6 md:px-10 md:pt-10">
+            <div className="mx-auto max-w-[1180px]">{children}</div>
+          </main>
+        </div>
       </body>
     </html>
   );

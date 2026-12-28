@@ -20,7 +20,7 @@ os.environ["EMBEDDING_BACKEND"] = "hash"
 os.environ["EXTRACTOR"] = "rules"
 os.environ["API_KEY"] = "test-key"
 os.environ.setdefault("STORAGE_DIR", str(Path(__file__).parent / ".storage"))
-os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["OPENROUTER_API_KEY"] = ""   # never call the real LLM from tests, even if .env holds a key
 
 import synth  # noqa: E402
 
@@ -56,7 +56,7 @@ def client(db_available):
     from fastapi.testclient import TestClient
     from sqlalchemy import text
 
-    from app.db.session import get_engine, init_db
+    from app.infrastructure.db.session import get_engine, init_db
     from app.main import app
 
     init_db()

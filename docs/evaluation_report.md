@@ -4,11 +4,12 @@ All numbers below were **measured** by `eval/run_eval.py`. It uploads a labelled
 HTTP API (Docker stack: FastAPI → Redis → Celery workers → Postgres) and scores the stored results against ground truth.
 Raw output: `eval/results/20261226-135610-rules-final.json`.
 
-> **Which extractor was measured.** No Claude API key was available in the build environment, so this run used the
+> **Which extractor was measured.** No OpenRouter API key was available in the build environment, so this run used the
 > built-in **rule-based extractor** for PDFs and images (`EXTRACTOR=auto` falls back to it) and the deterministic
-> **column mapper** for spreadsheets. The Claude path (`backend/app/extract/llm.py`) is implemented and covered by
-> mocked-client tests, but it is **not measured here**. To measure it, set `ANTHROPIC_API_KEY` in `.env`, run
-> `docker compose up -d`, and re-run the command in §6. The report generator writes a new results file next to this one.
+> **column mapper** for spreadsheets. The LLM path (`backend/app/infrastructure/llm/openrouter.py`, via OpenRouter) is implemented and covered by
+> tests against a fake OpenRouter server, but it is **not measured here**. To measure it, set `OPENROUTER_API_KEY` in `.env`, run
+> `docker compose up -d`, and re-run the command in §6 (or `GOLDEN_EXTRACTOR=llm LIVE_OPENROUTER_API_KEY=… pytest -m golden -s`).
+> The same evaluation also runs automatically as `backend/tests/test_golden_eval.py`; see the README, "How it was tested". The report generator writes a new results file next to this one.
 
 ## 1. Setup
 
@@ -149,15 +150,15 @@ the generator), so their validation numbers aren't comparable. That was fixed fo
 ```bash
 docker compose up -d --build
 backend/.venv/bin/python eval/run_eval.py --api http://localhost:8000 --key "$API_KEY" --stress --label my-run
-# with Claude: put ANTHROPIC_API_KEY in .env, `docker compose up -d`, then the same command with --label claude
+# with the LLM: put OPENROUTER_API_KEY in .env, `docker compose up -d`, then the same command with --label openrouter
 ```
 
 ## 7. Limitations and next steps
 
-* **Claude extraction is not measured here** (no API key in the build environment). It should help most where the rule
+* **LLM extraction is not measured here** (no API key in the build environment). It should help most where the rule
   extractor is weakest: unlabelled or unusual layouts and noisy OCR text. The grounding check keeps its values honest.
 * **Photos are the weak spot (73 %).** The fix: for pages with OCR confidence below about 80, send the page *image*
-  to Claude (vision input) instead of OCR text, and keep the grounding check against OCR text as a sanity signal.
+  to a vision-capable model through OpenRouter instead of OCR text, and keep the grounding check against OCR text as a sanity signal.
 * The dataset is synthetic. Layouts and noise vary, but real supplier invoices are more diverse (logos, stamps,
   handwriting, multi-column addresses). A few dozen hand-labelled real invoices should be added before production.
-* Timing was measured on 2 vCPUs. OCR throughput scales with OCR workers, and Claude throughput with `CLAUDE_MAX_CONCURRENCY` and rate limits.
+* Timing was measured on 2 vCPUs. OCR throughput scales with OCR workers, and LLM throughput with `LLM_MAX_CONCURRENCY` and OpenRouter rate limits.

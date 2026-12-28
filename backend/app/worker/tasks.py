@@ -2,7 +2,7 @@
 
 process_document ─┬─ small file / non-PDF ─> read inline ──────────────────────┐
                   └─ large PDF ─> chord( read_page_batch × N  [queue: ocr] ) ──┴─> finalize_document
-finalize_document: extract (Claude / rules / column-map) → validate → dedupe → embed → status
+finalize_document: extract (LLM via OpenRouter / rules / column-map) → validate → dedupe → embed → status
 """
 from __future__ import annotations
 
@@ -10,27 +10,27 @@ import logging
 import time
 from datetime import datetime, timezone
 
-import anthropic
 from celery import chord
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
-from app.config import get_settings
-from app.db.models import DocStatus, Document, Page
-from app.db.session import session_scope
-from app.embed import embed
-from app.extract import extract_document
-from app.extract.llm import LLMUnavailable
-from app.ingest import read_all
-from app.ingest.detect import detect_file
-from app.ingest.pdf import page_count, read_pages
-from app.ingest.types import IngestError
-from app.services import increment_pages_done, load_pages, log_event, refresh_document_status, save_invoices, save_pages, timed
+from app.core.config import get_settings
+from app.domain.pages import IngestError
+from app.infrastructure.db.models import DocStatus, Document, Page
+from app.infrastructure.db.session import session_scope
+from app.infrastructure.embeddings import embed
+from app.infrastructure.ingest import read_all
+from app.infrastructure.ingest.detect import detect_file
+from app.infrastructure.ingest.pdf import page_count, read_pages
+from app.infrastructure.llm.openrouter import LLMAPIError, LLMTransientError, LLMUnavailable
+from app.services.events import log_event, timed
+from app.services.extraction import extract_document
+from app.services.invoices import refresh_document_status, save_invoices
+from app.services.pages import increment_pages_done, load_pages, save_pages
 from app.worker.celery_app import celery_app
 
 log = logging.getLogger(__name__)
-TRANSIENT = (OperationalError, anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError,
-             anthropic.APITimeoutError)
+TRANSIENT = (OperationalError, LLMTransientError)
 
 
 def _fail(doc_id, msg: str, stage: str):
@@ -164,8 +164,8 @@ def finalize_document(self, doc_id: str):
         _retry_or_fail(self, doc_id, e, "extracting")
     except LLMUnavailable as e:
         _fail(doc_id, str(e), "extracting")
-    except anthropic.APIStatusError as e:
-        _fail(doc_id, f"Claude API error {e.status_code}: {e.message}", "extracting")
+    except LLMAPIError as e:
+        _fail(doc_id, str(e), "extracting")
     except Exception as e:
         log.exception("finalize_document failed")
         _fail(doc_id, f"Unexpected error: {e}", "extracting")

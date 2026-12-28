@@ -1,6 +1,57 @@
 @import "tailwindcss";
 
-body { @apply bg-slate-50 text-slate-800 antialiased; }
-input, select, textarea { @apply rounded-md border border-slate-300 bg-white px-2 py-1 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100; }
-th { @apply text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
-mark { @apply rounded bg-yellow-200 px-0.5; }
+/* Ledger palette: cool ruled-paper base, ink text, one blue for actions, three state colours. */
+@theme {
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #f4f6f1;
+  --color-surface: #ffffff;
+  --color-ink: #1a2330;
+  --color-ink-soft: #3c4857;
+  --color-muted: #66727f;
+  --color-faint: #98a2ac;
+  --color-rule: #dce3d8;
+  --color-rule-soft: #e9ede6;
+  --color-ledger: #23457a;
+  --color-ledger-deep: #1a365f;
+  --color-ledger-wash: #e7edf6;
+  --color-settled: #2c7652;
+  --color-settled-wash: #e4f1ea;
+  --color-flag: #a3640f;
+  --color-flag-wash: #fbf0dc;
+  --color-fault: #b42a1f;
+  --color-fault-wash: #fbe8e5;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-paper text-ink antialiased; font-feature-settings: "tnum" 0; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+input, select, textarea {
+  @apply rounded-md border border-rule bg-surface px-2.5 py-1.5 text-sm text-ink outline-none transition-colors;
+}
+input::placeholder { @apply text-faint; }
+input:hover, select:hover { @apply border-[#c6cfc2]; }
+input:focus, select:focus, textarea:focus { @apply border-ledger ring-2 ring-ledger/15; }
+
+:focus-visible { outline: 2px solid var(--color-ledger); outline-offset: 2px; }
+button:focus-visible, a:focus-visible { border-radius: 6px; }
+
+mark { @apply rounded-sm bg-[#fde9a8] px-0.5 text-ink; }
+
+/* Live stage segment: a slow sweep so "in progress" reads at a glance. Off for reduced motion. */
+@keyframes sweep { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.seg-live {
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: sweep 1.6s linear infinite;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.row-in { animation: rise 280ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .seg-live, .row-in { animation: none; }
+  * { transition-duration: 0ms !important; }
+}
+
+/* mobile nav scrolls sideways without a visible bar */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

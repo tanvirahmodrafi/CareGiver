@@ -58,3 +58,13 @@ export function fmtMoney(v: string | null, cur: string | null) {
 }
 
 export const ACTIVE: DocStatus[] = ["queued", "processing"];
+
+/** Validation messages come from the backend; drop internal ids and tidy symbols for people. */
+export function humanIssue(msg: string) {
+  return msg
+    .replace(/invoice [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} in document/gi, "an invoice in")
+    .replace(/ != /g, " does not match ");
+}
+
+/** Tell other parts of the page (the sidebar's review count) that data changed. */
+export const announceChange = () => window.dispatchEvent(new Event("docintel:changed"));

@@ -1,14 +1,14 @@
-"""AI information extraction: Claude path (mocked client), rule extractor, spreadsheet mapping, grounding."""
-from types import SimpleNamespace
-
+"""AI information extraction: LLM path via OpenRouter (fake HTTP transport), rule extractor,
+spreadsheet mapping, grounding."""
 import pytest
 
-from app.extract import extract_document, grounding_check
-from app.extract.normalize import parse_amount, parse_date
-from app.extract.schema import ExtractionResult, FieldConfidence, FieldEvidence, InvoiceOut, LineItemOut
-from app.extract.segment import pack_chunks, split_invoices
-from app.ingest import read_all
-from app.ingest.types import PageResult
+from app.domain.extraction.normalize import parse_amount, parse_date
+from app.domain.extraction.schema import ExtractionResult, FieldConfidence, FieldEvidence, InvoiceOut, LineItemOut
+from app.domain.extraction.segment import pack_chunks, split_invoices
+from app.domain.pages import PageResult
+from app.infrastructure.ingest import read_all
+from app.services.extraction import extract_document, grounding_check
+from tests.openrouter_fake import FakeOpenRouter, completion
 
 TEXT = """Acme Widgets Ltd                    INVOICE
 Invoice No: INV-2024-0042
@@ -22,21 +22,7 @@ Total   $110.00
 All amounts in USD."""
 
 
-class FakeMessages:
-    def __init__(self, result, stop_reason="end_turn"):
-        self.result, self.stop_reason, self.calls = result, stop_reason, []
-
-    def parse(self, **kw):
-        self.calls.append(kw)
-        return SimpleNamespace(parsed_output=self.result, stop_reason=self.stop_reason, model=kw["model"],
-                               stop_details=None, usage=SimpleNamespace(input_tokens=100, output_tokens=50, cache_read_input_tokens=0))
-
-
-def fake_client(result, stop_reason="end_turn"):
-    return SimpleNamespace(beta=SimpleNamespace(messages=FakeMessages(result, stop_reason)))
-
-
-def claude_result(**over):
+def llm_result(**over):
     inv = InvoiceOut(page_start=1, page_end=1, invoice_number="INV-2024-0042", invoice_date="2024-03-15",
                      supplier_name="Acme Widgets Ltd", customer_name="Riverside Clinic", subtotal=100.0, tax=10.0,
                      total=110.0, currency="USD",
@@ -49,44 +35,64 @@ def claude_result(**over):
     return ExtractionResult(invoices=[inv])
 
 
-def test_claude_extraction_returns_structured_json():
-    client = fake_client(claude_result())
-    res, name, usage = extract_document([PageResult(1, TEXT)], "pdf", client=client)
+def test_llm_extraction_returns_structured_json(monkeypatch):
+    from app.core.config import get_settings
+    monkeypatch.setattr(get_settings(), "openrouter_api_key", "sk-or-test")
+    monkeypatch.setattr(get_settings(), "openrouter_model", "anthropic/claude-sonnet-5.6")
+    fake = FakeOpenRouter(llm_result())
+    res, name, usage = extract_document([PageResult(1, TEXT)], "pdf", client=fake.client)
     inv = res.invoices[0]
-    assert name == "claude"
+    assert name == "llm"
     assert (inv.invoice_number, inv.total, inv.currency) == ("INV-2024-0042", 110.0, "USD")
-    call = client.beta.messages.calls[0]
-    assert call["output_format"] is ExtractionResult           # schema-constrained output
-    assert "=== PAGE 1 ===" in call["messages"][0]["content"]  # page markers for page ranges
-    assert call["system"][0]["cache_control"] == {"type": "ephemeral"}
-    assert usage[0]["input_tokens"] == 100
-    ExtractionResult.model_validate(res.model_dump())           # round-trips as JSON
+
+    req, body = fake.requests[0], fake.bodies[0]
+    assert req.url == "https://openrouter.ai/api/v1/chat/completions"
+    assert req.headers["Authorization"] == "Bearer sk-or-test"
+    assert body["model"] == "anthropic/claude-sonnet-5.6"
+    assert body["response_format"]["type"] == "json_schema"              # schema-constrained output
+    assert body["response_format"]["json_schema"]["strict"] is True
+    assert body["provider"] == {"require_parameters": True}              # only providers that enforce the schema
+    assert body["temperature"] == 0
+    assert "=== PAGE 1 ===" in body["messages"][1]["content"]            # page markers for page ranges
+    assert usage[0]["input_tokens"] == 100 and usage[0]["provider"] == "TestProvider"
+    ExtractionResult.model_validate(res.model_dump())                    # round-trips as JSON
+
+
+def test_strict_schema_closes_every_object():
+    from app.infrastructure.llm.openrouter import RESPONSE_FORMAT
+    schema = RESPONSE_FORMAT["json_schema"]["schema"]
+    objects = [schema] + list(schema["$defs"].values())
+    for o in objects:
+        assert o["additionalProperties"] is False
+        assert set(o["required"]) == set(o["properties"])
+    assert "default" not in str(schema)
 
 
 def test_missing_fields_stay_null_not_invented():
     res, *_ = extract_document([PageResult(1, TEXT)], "pdf",
-                               client=fake_client(claude_result(customer_name=None, tax=None)))
+                               client=FakeOpenRouter(llm_result(customer_name=None, tax=None)).client)
     inv = res.invoices[0]
     assert inv.customer_name is None and inv.tax is None
 
 
 def test_grounding_check_flags_hallucinated_values():
     res, *_ = extract_document([PageResult(1, TEXT)], "pdf",
-                               client=fake_client(claude_result(total=999.99, supplier_name="Imaginary Corp")))
+                               client=FakeOpenRouter(llm_result(total=999.99, supplier_name="Imaginary Corp")).client)
     inv = res.invoices[0]
     assert inv.confidence.total <= 0.3 and inv.confidence.supplier_name <= 0.3
     assert "total" in inv.uncertain_notes and "supplier_name" in inv.uncertain_notes
 
 
 def test_grounding_accepts_reformatted_numbers():
-    inv = claude_result().invoices[0]
+    inv = llm_result().invoices[0]
     assert grounding_check(inv, TEXT) == []
 
 
-def test_refusal_or_truncation_raises():
-    from app.extract.llm import LLMUnavailable
-    with pytest.raises(LLMUnavailable):
-        extract_document([PageResult(1, TEXT)], "pdf", client=fake_client(None, stop_reason="max_tokens"))
+def test_truncated_output_raises():
+    from app.infrastructure.llm.openrouter import LLMUnavailable
+    with pytest.raises(LLMUnavailable, match="cut off"):
+        extract_document([PageResult(1, TEXT)], "pdf",
+                         client=FakeOpenRouter(completion('{"invoices": [', finish_reason="length")).client)
 
 
 def test_rules_extractor_on_text():
@@ -149,11 +155,22 @@ def test_parse_date_ambiguity():
 
 
 @pytest.mark.live
-def test_live_claude_extraction():
-    """Runs only with `pytest -m live` and real credentials."""
+def test_live_openrouter_extraction(monkeypatch):
+    """Runs only with `pytest -m live` and a real key in LIVE_OPENROUTER_API_KEY (costs a fraction of a cent)."""
     import os
-    if not os.environ.get("LIVE_ANTHROPIC_API_KEY"):
-        pytest.skip("set LIVE_ANTHROPIC_API_KEY")
-    import anthropic
-    res, *_ = extract_document([PageResult(1, TEXT)], "pdf", client=anthropic.Anthropic(api_key=os.environ["LIVE_ANTHROPIC_API_KEY"]))
-    assert res.invoices[0].invoice_number == "INV-2024-0042"
+    key = os.environ.get("LIVE_OPENROUTER_API_KEY")
+    if not key:
+        pytest.skip("set LIVE_OPENROUTER_API_KEY")
+    import httpx
+    from app.core.config import get_settings
+    monkeypatch.setattr(get_settings(), "openrouter_api_key", key)
+    if os.environ.get("LIVE_OPENROUTER_MODEL"):
+        monkeypatch.setattr(get_settings(), "openrouter_model", os.environ["LIVE_OPENROUTER_MODEL"])
+    with httpx.Client(timeout=180) as client:
+        res, name, usage = extract_document([PageResult(1, TEXT)], "pdf", client=client)
+    inv = res.invoices[0]
+    assert name == "llm"
+    assert inv.invoice_number == "INV-2024-0042"
+    assert (inv.subtotal, inv.tax, inv.total, inv.currency) == (100.0, 10.0, 110.0, "USD")
+    assert inv.customer_name == "Riverside Clinic"
+    print("live usage:", usage)

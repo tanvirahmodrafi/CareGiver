@@ -1,83 +1,134 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ACTIVE, api, DocStatus, DocSummary, fmtBytes, fmtMs, json } from "@/lib/api";
-import { Button, Card, DocLink, ErrorBox, Progress, StatusBadge } from "@/components/ui";
+import { Button, DocLink, Empty, FileBadge, Icon, Notice, PageHeader, Sheet, StageTrack, StatusPill } from "@/components/ui";
 
-const STATUSES: (DocStatus | "")[] = ["", "queued", "processing", "extracted", "needs_review", "approved", "failed"];
+const FILTERS: { v: DocStatus | ""; label: string }[] = [
+  { v: "", label: "All" }, { v: "processing", label: "Processing" }, { v: "needs_review", label: "Needs review" },
+  { v: "extracted", label: "Ready" }, { v: "approved", label: "Approved" }, { v: "failed", label: "Failed" },
+];
+const COLS = "md:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)_8rem_4.5rem_4.5rem_7.5rem]";
 
 export default function DocumentsPage() {
-  const [docs, setDocs] = useState<DocSummary[]>([]);
+  const [docs, setDocs] = useState<DocSummary[] | null>(null);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<DocStatus | "">("");
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [failed, setFailed] = useState(0);
   const limit = 25;
 
   const load = useCallback(async () => {
     const p = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (status) p.set("status", status);
-    if (q) p.set("q", q);
+    if (q.trim()) p.set("q", q.trim());
     try {
-      const r = await api<{ items: DocSummary[]; total: number }>(`/documents?${p}`);
-      setDocs(r.items); setTotal(r.total); setErr(null);
-    } catch (e) { setErr(String(e)); }
+      const [r, f] = await Promise.all([
+        api<{ items: DocSummary[]; total: number }>(`/documents?${p}`),
+        api<{ total: number }>("/documents?status=failed&limit=1"),
+      ]);
+      setDocs(r.items); setTotal(r.total); setFailed(f.total); setErr(null);
+    } catch (e) { setErr(String(e).replace("Error: ", "")); }
   }, [status, q, offset]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
+  // Keep refreshing while anything is in flight, and for a short while after a retry
+  // (retried documents leave the current filter while queued, then come back).
+  const [watchUntil, setWatchUntil] = useState(0);
+  const busy = !!docs?.some((d) => ACTIVE.includes(d.status));
   useEffect(() => {
-    if (!docs.some((d) => ACTIVE.includes(d.status))) return;
-    const t = setInterval(load, 2000);
+    if (!busy && Date.now() > watchUntil) return;
+    const t = setInterval(() => { load(); if (!busy && Date.now() > watchUntil) setWatchUntil(0); }, 1500);
     return () => clearInterval(t);
-  }, [docs, load]);
+  }, [busy, load, watchUntil]);
 
   async function reprocessFailed() {
-    const r = await api<{ requeued: string[] }>("/documents/reprocess-failed", json("POST", {}));
-    setNote(`${r.requeued.length} failed document(s) re-queued`);
-    load();
+    try {
+      const r = await api<{ requeued: string[] }>("/documents/reprocess-failed", json("POST", {}));
+      setNote(r.requeued.length ? `Sent ${r.requeued.length} failed document${r.requeued.length > 1 ? "s" : ""} back for processing.` : "No failed documents to retry.");
+      setWatchUntil(Date.now() + 15000);
+      load();
+    } catch (e) { setErr(String(e).replace("Error: ", "")); }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-end justify-between">
-        <div><h1 className="text-2xl font-semibold tracking-tight">Documents</h1><p className="text-sm text-slate-500">{total} documents</p></div>
-        <Button variant="ghost" onClick={reprocessFailed}>↻ Reprocess all failed</Button>
+    <div>
+      <PageHeader title="Documents"
+        lede={<span className="tnum">{total} document{total === 1 ? "" : "s"}{status ? ` with status ${FILTERS.find((f) => f.v === status)?.label.toLowerCase()}` : ""}{q.trim() ? ` matching “${q.trim()}”` : ""}</span>}
+        actions={failed > 0 && <Button variant="secondary" onClick={reprocessFailed}><Icon name="retry" />Retry {failed} failed</Button>} />
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative">
+          <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+          <input aria-label="Filter documents" placeholder="Filename, invoice number or supplier" value={q}
+            onChange={(e) => { setQ(e.target.value); setOffset(0); }} className="w-[300px] !pl-8" />
+        </div>
+        <div role="tablist" aria-label="Status" className="flex flex-wrap gap-1 rounded-lg border border-rule bg-surface p-1">
+          {FILTERS.map((f) => (
+            <button key={f.v} role="tab" aria-selected={status === f.v} onClick={() => { setStatus(f.v); setOffset(0); }}
+              className={`rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors ${status === f.v ? "bg-ink text-white" : "text-ink-soft hover:bg-rule-soft"}`}>
+              {f.label}
+            </button>
+          ))}
+        </div>
       </div>
-      {note && <div className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">{note}</div>}
-      <div className="flex gap-2">
-        <input placeholder="Filter by filename, invoice no., supplier…" value={q} onChange={(e) => { setQ(e.target.value); setOffset(0); }} className="w-80" />
-        <select value={status} onChange={(e) => { setStatus(e.target.value as DocStatus | ""); setOffset(0); }}>
-          {STATUSES.map((s) => <option key={s} value={s}>{s ? s.replace("_", " ") : "All statuses"}</option>)}
-        </select>
+
+      <div className="mb-3 space-y-2">
+        {err && <Notice>{err}</Notice>}
+        {note && <Notice tone="ledger">{note}</Notice>}
       </div>
-      <ErrorBox error={err} />
-      <Card>
-        <table className="w-full text-sm">
-          <thead><tr className="border-b border-slate-100"><th className="px-4 py-2">File</th><th>Type</th><th>Status</th><th className="w-48">Progress</th><th>Invoices</th><th>Extractor</th><th>Time</th><th>Uploaded</th></tr></thead>
-          <tbody>
-            {docs.map((d) => (
-              <tr key={d.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
-                <td className="px-4 py-2"><DocLink id={d.id} name={d.filename} />
-                  <div className="text-xs text-slate-400">{fmtBytes(d.size_bytes)}{d.page_count ? ` · ${d.page_count} pages` : ""}{d.duplicate_of ? " · duplicate file" : ""}</div>
-                  {d.error && <div className="max-w-sm truncate text-xs text-rose-600" title={d.error}>{d.error}</div>}</td>
-                <td className="uppercase text-slate-500">{d.file_type}</td>
-                <td><StatusBadge status={d.status} /></td>
-                <td className="pr-4"><Progress value={d.progress} failed={d.status === "failed"} /></td>
-                <td>{d.invoice_count}{d.needs_review && <span className="ml-1 text-amber-600" title="has invoices needing review">●</span>}</td>
-                <td className="text-xs text-slate-500">{d.extractor ?? "–"}</td>
-                <td>{fmtMs(d.processing_ms)}</td>
-                <td className="text-xs text-slate-500">{new Date(d.created_at).toLocaleString()}</td>
-              </tr>
-            ))}
-            {!docs.length && <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-400">No documents</td></tr>}
-          </tbody>
-        </table>
-      </Card>
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - limit))}>← Prev</Button>
-        <Button variant="ghost" disabled={offset + limit >= total} onClick={() => setOffset(offset + limit)}>Next →</Button>
-      </div>
+
+      <Sheet>
+        <div className={`hidden gap-6 border-b border-rule bg-paper/60 px-5 py-2.5 text-xs font-medium text-muted md:grid ${COLS}`}>
+          <span>Document</span><span>Progress</span><span>Status</span><span className="text-right">Invoices</span><span className="text-right">Time</span><span className="text-right">Uploaded</span>
+        </div>
+        {docs === null && <div className="px-5 py-10 text-sm text-muted">Loading documents…</div>}
+        {docs?.length === 0 && <Empty title={q || status ? "No documents match" : "No documents yet"}>{q || status ? "Try a different filter or clear the search." : "Upload files on the Intake page to get started."}</Empty>}
+        <ul>
+          {docs?.map((d) => (
+            <li key={d.id} className={`grid grid-cols-1 gap-3 border-b border-rule-soft px-5 py-3.5 last:border-0 hover:bg-paper/50 md:items-center md:gap-6 ${COLS}`}>
+              <div className="flex min-w-0 items-center gap-3">
+                <FileBadge type={d.file_type} name={d.filename} />
+                <div className="min-w-0">
+                  <div className="truncate"><DocLink id={d.id} name={d.filename} /></div>
+                  <div className="tnum truncate text-xs text-muted">
+                    {fmtBytes(d.size_bytes)}{d.page_count ? `, ${d.page_count} page${d.page_count === 1 ? "" : "s"}` : ""}
+                    {d.duplicate_of && <span className="text-flag">. Same file uploaded before</span>}
+                    {d.error && <span className="text-fault" title={d.error}>. {d.error.replace(/^\w+Error: /, "")}</span>}
+                  </div>
+                </div>
+              </div>
+              <StageTrack doc={d} compact />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
+                <div><StatusPill status={d.status} /></div>
+                <div className="tnum text-sm md:text-right">{d.invoice_count || <span className="text-faint">0</span>}<span className="text-muted md:hidden"> invoice{d.invoice_count === 1 ? "" : "s"}</span></div>
+                <div className="tnum text-sm text-muted md:text-right">{fmtMs(d.processing_ms)}</div>
+                <div className="tnum text-xs text-muted md:text-right" title={new Date(d.created_at).toLocaleString()}>{when(d.created_at)}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+
+      {total > limit && (
+        <div className="mt-4 flex items-center justify-between text-sm text-muted">
+          <span className="tnum">{offset + 1} to {Math.min(offset + limit, total)} of {total}</span>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - limit))}>Previous</Button>
+            <Button variant="secondary" size="sm" disabled={offset + limit >= total} onClick={() => setOffset(offset + limit)}>Next</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+function when(iso: string) {
+  const d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return "Just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }

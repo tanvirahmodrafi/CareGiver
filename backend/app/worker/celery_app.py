@@ -1,6 +1,6 @@
 from celery import Celery
 
-from app.config import get_settings
+from app.core.config import get_settings
 
 s = get_settings()
 celery_app = Celery("docintel", broker=s.redis_url, backend=s.redis_url, include=["app.worker.tasks"])
